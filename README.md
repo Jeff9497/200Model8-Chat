@@ -2,7 +2,7 @@
 
 A beautiful, modern chat interface that provides **FREE** access to multiple AI models . Chat with Llama 3.1, Mistral, Gemma, and other free models - all in one place!
 
-## ✨ Features
+##  Features
 
 - 🆓 **Free AI Models**: Access Llama 3.1, Mistral 7B, Gemma 7B, Phi-3, and more FREE models
 - 💬 **Beautiful Chat UI**: Modern, responsive design with 3 themes (light/dark/gradient)
