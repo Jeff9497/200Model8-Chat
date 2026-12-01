@@ -41,9 +41,9 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-gray-900/95 backdrop-blur-lg rounded-xl shadow-2xl border border-white/20 w-full max-w-md">
+      <div className="bg-gray-900/95 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 w-full max-w-md">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/20">
+        <div className="flex items-center justify-between p-6 border-b border-white/20 bg-gradient-to-r from-violet-500/10 to-purple-500/10 rounded-t-2xl">
           <h2 className="text-xl font-semibold text-white">Settings</h2>
           <button
             onClick={onClose}
@@ -58,30 +58,30 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
           {/* API Key Section */}
           <div className="space-y-3">
             <div className="flex items-center space-x-2">
-              <Key className="w-5 h-5 text-blue-400" />
+              <Key className="w-5 h-5 text-violet-400" />
               <label className="text-sm font-medium text-white">
                 OpenRouter API Key
               </label>
             </div>
-            
+
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKeyState(e.target.value)}
               placeholder="sk-or-v1-..."
-              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
             />
 
             <div className="flex space-x-2">
               <button
                 onClick={handleSave}
                 disabled={!apiKey.trim()}
-                className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg text-white text-sm font-medium transition-colors"
+                className="flex items-center space-x-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg text-white text-sm font-medium transition-colors"
               >
                 <Save className="w-4 h-4" />
                 <span>{saved ? 'Saved!' : 'Save'}</span>
               </button>
-              
+
               {getApiKey() && (
                 <button
                   onClick={handleRemove}
@@ -111,8 +111,8 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
                     : 'border-white/20 bg-white/5 hover:bg-white/10'
                 }`}
               >
-                <div className="w-full h-8 rounded bg-gradient-to-r from-blue-500 to-purple-600 mb-2"></div>
-                <span className="text-xs text-white">Gradient</span>
+                <div className="w-full h-12 rounded bg-gradient-to-r from-blue-500 to-purple-600 mb-2"></div>
+                <span className="text-sm text-white">Gradient</span>
               </button>
 
               <button
@@ -123,8 +123,8 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
                     : 'border-white/20 bg-white/5 hover:bg-white/10'
                 }`}
               >
-                <div className="w-full h-8 rounded bg-gray-800 mb-2"></div>
-                <span className="text-xs text-white">Dark</span>
+                <div className="w-full h-12 rounded bg-gray-800 mb-2"></div>
+                <span className="text-sm text-white">Dark</span>
               </button>
 
               <button
@@ -135,8 +135,8 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
                     : 'border-white/20 bg-white/5 hover:bg-white/10'
                 }`}
               >
-                <div className="w-full h-8 rounded bg-white mb-2"></div>
-                <span className="text-xs text-white">Light</span>
+                <div className="w-full h-12 rounded bg-white mb-2"></div>
+                <span className="text-sm text-white">Light</span>
               </button>
             </div>
           </div>
@@ -171,8 +171,8 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
           {/* Privacy Note */}
           <div className="text-xs text-gray-400 bg-gray-800/50 rounded-lg p-3">
             <p>
-              🔒 Your API key is stored locally in your browser and never sent to our servers. 
-              It's only used to communicate directly with OpenRouter's API.
+              🔒 Your API key is stored locally in your browser and never sent to our servers.
+              It&apos;s only used to communicate directly with OpenRouter&apos;s API.
             </p>
           </div>
         </div>
