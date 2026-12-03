@@ -171,7 +171,7 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
           {/* Privacy Note */}
           <div className="text-xs text-gray-400 bg-gray-800/50 rounded-lg p-3">
             <p>
-              🔒 Your API key is stored locally in your browser and never sent to our servers.
+              Your API key is stored locally in your browser and never sent to our servers.
               It&apos;s only used to communicate directly with OpenRouter&apos;s API.
             </p>
           </div>

@@ -1,21 +1,21 @@
 # 200Model8 - Free AI Chat Interface
 
-A beautiful, modern chat interface that provides **FREE** access to multiple AI models . Chat with Llama 3.1, Mistral, Gemma, and other free models - all in one place!
+A beautiful, modern chat interface that provides **FREE** access to multiple AI models. Chat with Llama 3.1, Mistral, Gemma, and other free models - all in one place!
 
-##  Features
+## Features
 
-- 🆓 **Free AI Models**: Access Llama 3.1, Mistral 7B, Gemma 7B, Phi-3, and more FREE models
-- 💬 **Beautiful Chat UI**: Modern, responsive design with 3 themes (light/dark/gradient)
-- 🔍 **Web Search**: Integrated Exa search for real-time information
-- 📁 **File Upload**: Upload images and text files (model-dependent)
-- ✏️ **Message Editing**: Edit and resend messages
-- 🔔 **Smart Notifications**: Get notified when switching models
-- 🚀 **Fast & Free**: Optimized for speed and completely free to use
-- 🌐 **Easy Deployment**: Deploy to Vercel with one click
-- 🔒 **Secure**: API keys stored locally, no server-side storage
-- 📱 **Mobile Friendly**: Works perfectly on all devices
+- **Free AI Models**: Access Llama 3.1, Mistral 7B, Gemma 7B, Phi-3, and more FREE models
+- **Beautiful Chat UI**: Modern, responsive design with 3 themes (light/dark/gradient)
+- **Web Search**: Integrated Exa search for real-time information
+- **File Upload**: Upload images and text files (model-dependent)
+- **Message Editing**: Edit and resend messages
+- **Smart Notifications**: Get notified when switching models
+- **Fast & Free**: Optimized for speed and completely free to use
+- **Easy Deployment**: Deploy to Vercel with one click
+- **Secure**: API keys stored locally, no server-side storage
+- **Mobile Friendly**: Works perfectly on all devices
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Get Your OpenRouter API Key
 
@@ -55,7 +55,7 @@ npm run dev-mobile
 4. Start chatting!
 
 
-## 🆓 Available Free Models
+## Available Free Models
 
 - **Meta**: Llama 3.1 8B, Llama 3 8B (Free)
 - **Microsoft**: Phi-3 Mini (Free)
@@ -68,7 +68,7 @@ npm run dev-mobile
 
 
 
-## 📝 Environment Variables
+## Environment Variables
 
 For production deployment, you can set:
 
@@ -76,20 +76,20 @@ For production deployment, you can set:
 NEXT_PUBLIC_OPENROUTER_API_KEY=your_api_key_here
 ```
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
-## 📄 License
+## License
 
 This project is open source and available under the [MIT License](LICENSE).
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - All the amazing AI model providers
 
 ---
 
-**Made with ❤️ by Jeff**
+**Made by Jeff**
 
 *Bringing free AI to everyone.*
