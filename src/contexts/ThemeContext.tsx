@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 
-type Theme = 'light' | 'dark' | 'gradient'
+type Theme = 'light' | 'dark' | 'gradient' | 'retro'
 
 interface ThemeContextType {
   theme: Theme
@@ -17,7 +17,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Load theme from localStorage
     const savedTheme = localStorage.getItem('200model8-theme') as Theme
-    if (savedTheme && ['light', 'dark', 'gradient'].includes(savedTheme)) {
+    if (savedTheme && ['light', 'dark', 'gradient', 'retro'].includes(savedTheme)) {
       setTheme(savedTheme)
     }
   }, [])
@@ -28,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     
     // Apply theme to document
     const root = document.documentElement
-    root.classList.remove('light', 'dark', 'gradient')
+    root.classList.remove('light', 'dark', 'gradient', 'retro')
     root.classList.add(theme)
   }, [theme])
 

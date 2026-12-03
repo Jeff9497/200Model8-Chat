@@ -102,7 +102,7 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
               </label>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 onClick={() => setTheme('gradient')}
                 className={`p-3 rounded-lg border-2 transition-all ${
@@ -137,6 +137,20 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
               >
                 <div className="w-full h-12 rounded bg-white mb-2"></div>
                 <span className="text-sm text-white">Light</span>
+              </button>
+
+              <button
+                onClick={() => setTheme('retro')}
+                className={`p-3 rounded-lg border-2 transition-all ${
+                  theme === 'retro'
+                    ? 'border-green-500 bg-green-500/20'
+                    : 'border-white/20 bg-white/5 hover:bg-white/10'
+                }`}
+              >
+                <div className="w-full h-12 rounded bg-black mb-2 flex items-center justify-center">
+                  <span className="text-green-400 text-xs font-mono">&gt;_</span>
+                </div>
+                <span className="text-sm text-white">Retro</span>
               </button>
             </div>
           </div>
