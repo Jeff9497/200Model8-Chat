@@ -313,6 +313,24 @@ body {
   background-color: rgba(0, 255, 0, 0.08) !important;
 }
 
+.retro .bg-green-600 {
+  background-color: #1a9a1a !important;
+}
+
+.retro .bg-green-600:hover,
+.retro .hover\:bg-green-700:hover {
+  background-color: #22cc22 !important;
+}
+
+.retro .bg-gray-600 {
+  background-color: rgba(0, 255, 0, 0.1) !important;
+}
+
+.retro .bg-gray-600:hover,
+.retro .hover\:bg-gray-700:hover {
+  background-color: rgba(0, 255, 0, 0.15) !important;
+}
+
 /* Light mode text colors */
 .light {
   color: #1f2937 !important;
