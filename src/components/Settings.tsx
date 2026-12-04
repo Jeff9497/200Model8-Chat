@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react'
-import { X, Key, Save, ExternalLink, Info, Palette } from 'lucide-react'
+import { X, Key, Save, ExternalLink, Info, Palette, Terminal } from 'lucide-react'
 import { setApiKey, getApiKey, removeApiKey } from '@/lib/openrouter'
 import { useTheme } from '@/contexts/ThemeContext'
 
 interface SettingsProps {
   isOpen: boolean
   onClose: () => void
+  systemPrompt: string
+  onSystemPromptChange: (prompt: string) => void
 }
 
-export default function Settings({ isOpen, onClose }: SettingsProps) {
+export default function Settings({ isOpen, onClose, systemPrompt, onSystemPromptChange }: SettingsProps) {
   const [apiKey, setApiKeyState] = useState('')
   const [saved, setSaved] = useState(false)
+  const [localPrompt, setLocalPrompt] = useState('')
   const { theme, setTheme } = useTheme()
 
   useEffect(() => {
@@ -19,8 +22,9 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
       if (existingKey) {
         setApiKeyState(existingKey)
       }
+      setLocalPrompt(systemPrompt)
     }
-  }, [isOpen])
+  }, [isOpen, systemPrompt])
 
   const handleSave = () => {
     if (apiKey.trim()) {
@@ -35,6 +39,19 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
     setApiKeyState('')
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
+  }
+
+  const handleSavePrompt = () => {
+    onSystemPromptChange(localPrompt)
+    localStorage.setItem('200model8-system-prompt', localPrompt)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  const handleResetPrompt = () => {
+    setLocalPrompt('')
+    onSystemPromptChange('')
+    localStorage.removeItem('200model8-system-prompt')
   }
 
   if (!isOpen) return null
@@ -54,7 +71,7 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-6 overflow-y-auto max-h-[70vh]">
           {/* API Key Section */}
           <div className="space-y-3">
             <div className="flex items-center space-x-2">
@@ -88,6 +105,43 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
                   className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white text-sm font-medium transition-colors"
                 >
                   Remove
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* System Prompt Section */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Terminal className="w-5 h-5 text-green-400" />
+              <label className="text-sm font-medium text-white">
+                System Prompt
+              </label>
+            </div>
+            <p className="text-xs text-gray-400">
+              Customize the AI&apos;s personality and behavior. Leave empty for default.
+            </p>
+            <textarea
+              value={localPrompt}
+              onChange={(e) => setLocalPrompt(e.target.value)}
+              placeholder="You are a helpful AI assistant..."
+              rows={4}
+              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-sm resize-none"
+            />
+            <div className="flex space-x-2">
+              <button
+                onClick={handleSavePrompt}
+                className="flex items-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-white text-sm font-medium transition-colors"
+              >
+                <Save className="w-4 h-4" />
+                <span>Save Prompt</span>
+              </button>
+              {localPrompt && (
+                <button
+                  onClick={handleResetPrompt}
+                  className="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg text-white text-sm font-medium transition-colors"
+                >
+                  Reset
                 </button>
               )}
             </div>
