@@ -1,14 +1,15 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Send, Bot, Settings, Zap, MessageSquarePlus } from 'lucide-react'
+import { Send, Bot, Settings, Zap, MessageSquarePlus, History, Download } from 'lucide-react'
 import ModelSelector, { getModelCapabilities } from '@/components/ModelSelector'
 import ChatMessage from '@/components/ChatMessage'
 import SettingsModal from '@/components/Settings'
 import Notification from '@/components/Notification'
 import FileUpload from '@/components/FileUpload'
 import SearchToggle from '@/components/SearchToggle'
-import { sendMessage } from '@/lib/openrouter'
+import ChatHistory from '@/components/ChatHistory'
+import { sendMessage, sendMessageStream } from '@/lib/openrouter'
 import { searchWithExa, formatSearchResults, shouldPerformSearch } from '@/lib/search'
 
 interface Message {
@@ -16,6 +17,14 @@ interface Message {
   role: 'user' | 'assistant'
   content: string
   timestamp: Date
+}
+
+interface Conversation {
+  id: string
+  title: string
+  messages: Message[]
+  createdAt: number
+  updatedAt: number
 }
 
 const SUGGESTIONS = [
@@ -34,8 +43,13 @@ export default function Home() {
   const [notification, setNotification] = useState<string | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [searchEnabled, setSearchEnabled] = useState(true)
+  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+  const [showHistory, setShowHistory] = useState(false)
+  const [systemPrompt, setSystemPrompt] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const activeConversationIdRef = useRef<string | null>(null)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -44,6 +58,64 @@ export default function Home() {
   useEffect(() => {
     scrollToBottom()
   }, [messages])
+
+  useEffect(() => {
+    activeConversationIdRef.current = activeConversationId
+  }, [activeConversationId])
+
+  useEffect(() => {
+    const saved = localStorage.getItem('200model8-conversations')
+    if (saved) {
+      try {
+        const parsed: Conversation[] = JSON.parse(saved)
+        const withDates = parsed.map(conv => ({
+          ...conv,
+          messages: conv.messages.map(msg => ({
+            ...msg,
+            timestamp: new Date(msg.timestamp)
+          }))
+        }))
+        setConversations(withDates)
+      } catch {}
+    }
+  }, [])
+
+  useEffect(() => {
+    if (conversations.length > 0) {
+      localStorage.setItem('200model8-conversations', JSON.stringify(conversations))
+    }
+  }, [conversations])
+
+  useEffect(() => {
+    if (messages.length === 0) return
+
+    const title = messages.find(m => m.role === 'user')?.content.slice(0, 40) || 'New Chat'
+    const currentId = activeConversationIdRef.current
+
+    if (currentId) {
+      setConversations(prev => prev.map(c =>
+        c.id === currentId
+          ? { ...c, messages, title, updatedAt: Date.now() }
+          : c
+      ))
+    } else {
+      const newId = Date.now().toString()
+      activeConversationIdRef.current = newId
+      setActiveConversationId(newId)
+      setConversations(prev => [{
+        id: newId,
+        title,
+        messages,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      }, ...prev])
+    }
+  }, [messages])
+
+  useEffect(() => {
+    const saved = localStorage.getItem('200model8-system-prompt')
+    if (saved) setSystemPrompt(saved)
+  }, [])
 
   const adjustTextareaHeight = () => {
     const textarea = textareaRef.current
@@ -73,10 +145,71 @@ export default function Home() {
     setMessages([])
     setInput('')
     setSelectedFile(null)
+    setActiveConversationId(null)
     setNotification('Started new chat')
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
     }
+  }
+
+  const handleSelectConversation = (id: string) => {
+    const conversation = conversations.find(c => c.id === id)
+    if (conversation) {
+      setMessages(conversation.messages)
+      setActiveConversationId(id)
+      setShowHistory(false)
+    }
+  }
+
+  const handleDeleteConversation = (id: string) => {
+    const updated = conversations.filter(c => c.id !== id)
+    setConversations(updated)
+    if (activeConversationIdRef.current === id) {
+      setMessages([])
+      setActiveConversationId(null)
+    }
+    localStorage.setItem('200model8-conversations', JSON.stringify(updated))
+  }
+
+  const handleExportChat = () => {
+    if (messages.length === 0) return
+
+    const modelNames: { [key: string]: string } = {
+      'mistralai/mistral-7b-instruct:free': 'Mistral 7B',
+      'deepseek/deepseek-chat': 'DeepSeek Chat',
+      'deepseek/deepseek-chat-v3-0324:free': 'DeepSeek V3',
+      'anthropic/claude-3-haiku:beta': 'Claude 3 Haiku Beta',
+      'meta-llama/llama-3.2-11b-vision-instruct:free': 'Llama 3.2 11B Vision',
+      'featherless/qwerky-72b:free': 'Qwerky 72B',
+      'anthropic/claude-3-haiku': 'Claude 3 Haiku',
+      'openai/gpt-3.5-turbo': 'GPT-3.5 Turbo'
+    }
+
+    const modelName = modelNames[selectedModel] || selectedModel
+    const date = new Date().toLocaleDateString()
+
+    let markdown = `# 200Model8 Chat Export\n`
+    markdown += `**Model:** ${modelName}\n`
+    markdown += `**Date:** ${date}\n\n---\n\n`
+
+    messages.forEach(msg => {
+      const role = msg.role === 'user' ? '**You**' : '**Assistant**'
+      markdown += `### ${role}\n\n${msg.content}\n\n---\n\n`
+    })
+
+    markdown += `\n*Exported from [200Model8](https://200-model8-chat.vercel.app)*\n`
+
+    const blob = new Blob([markdown], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `200model8-chat-${Date.now()}.md`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+
+    setNotification('Chat exported!')
   }
 
   const handleEditMessage = async (messageId: string, newContent: string) => {
@@ -88,26 +221,47 @@ export default function Home() {
 
     const messagesToKeep = updatedMessages.slice(0, messageIndex + 1)
     setMessages(messagesToKeep)
-
     setIsLoading(true)
+
+    const assistantId = (Date.now() + 1).toString()
+    const placeholderMessage: Message = {
+      id: assistantId,
+      role: 'assistant',
+      content: '',
+      timestamp: new Date()
+    }
+    setMessages(prev => [...prev, placeholderMessage])
+
     try {
-      const response = await sendMessage(newContent, selectedModel, messagesToKeep.slice(0, -1))
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: response,
-        timestamp: new Date()
+      try {
+        await sendMessageStream(
+          newContent,
+          selectedModel,
+          messagesToKeep.slice(0, -1),
+          undefined,
+          systemPrompt || undefined,
+          (streamedContent) => {
+            setMessages(prev => prev.map(msg =>
+              msg.id === assistantId ? { ...msg, content: streamedContent } : msg
+            ))
+          }
+        )
+      } catch (streamError) {
+        console.warn('Streaming failed, falling back:', streamError)
+        const response = await sendMessage(
+          newContent, selectedModel, messagesToKeep.slice(0, -1), undefined, systemPrompt || undefined
+        )
+        setMessages(prev => prev.map(msg =>
+          msg.id === assistantId ? { ...msg, content: response } : msg
+        ))
       }
-      setMessages(prev => [...prev, assistantMessage])
     } catch (error) {
       console.error('Error sending edited message:', error)
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.',
-        timestamp: new Date()
-      }
-      setMessages(prev => [...prev, errorMessage])
+      setMessages(prev => prev.map(msg =>
+        msg.id === assistantId
+          ? { ...msg, content: 'Sorry, I encountered an error. Please try again.' }
+          : msg
+      ))
     } finally {
       setIsLoading(false)
     }
@@ -159,21 +313,41 @@ export default function Home() {
         }
       }
 
-      const response = await sendMessage(
-        searchResults ? `${searchResults}\n\nUser question: ${content.trim()}` : content.trim(),
-        selectedModel,
-        messages,
-        file || undefined
-      )
-
+      const assistantId = (Date.now() + 1).toString()
       const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: assistantId,
         role: 'assistant',
-        content: response,
+        content: '',
         timestamp: new Date()
       }
-
       setMessages(prev => [...prev, assistantMessage])
+
+      try {
+        await sendMessageStream(
+          searchResults ? `${searchResults}\n\nUser question: ${content.trim()}` : content.trim(),
+          selectedModel,
+          messages,
+          file || undefined,
+          systemPrompt || undefined,
+          (streamedContent) => {
+            setMessages(prev => prev.map(msg =>
+              msg.id === assistantId ? { ...msg, content: streamedContent } : msg
+            ))
+          }
+        )
+      } catch (streamError) {
+        console.warn('Streaming failed, falling back to standard request:', streamError)
+        const response = await sendMessage(
+          searchResults ? `${searchResults}\n\nUser question: ${content.trim()}` : content.trim(),
+          selectedModel,
+          messages,
+          file || undefined,
+          systemPrompt || undefined
+        )
+        setMessages(prev => prev.map(msg =>
+          msg.id === assistantId ? { ...msg, content: response } : msg
+        ))
+      }
     } catch (error) {
       console.error('Error sending message:', error)
       const errorMessage: Message = {
@@ -208,6 +382,22 @@ export default function Home() {
           <h1 className="text-lg font-bold text-white">200Model8</h1>
         </div>
         <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setShowHistory(!showHistory)}
+            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+            title="Chat History"
+          >
+            <History className="w-4 h-4 text-white" />
+          </button>
+          {messages.length > 0 && (
+            <button
+              onClick={handleExportChat}
+              className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+              title="Export Chat"
+            >
+              <Download className="w-4 h-4 text-white" />
+            </button>
+          )}
           <button
             onClick={handleNewChat}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 transition-colors text-sm text-white"
@@ -261,7 +451,7 @@ export default function Home() {
                 onEdit={message.role === 'user' ? handleEditMessage : undefined}
               />
             ))}
-            {isLoading && (
+            {isLoading && (messages.length === 0 || messages[messages.length - 1]?.content === '') && (
               <div className="w-full px-4 py-6">
                 <div className="max-w-3xl mx-auto flex gap-4">
                   <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
@@ -331,7 +521,22 @@ export default function Home() {
         <p className="text-[11px] text-gray-500 mt-2 text-center">200Model8 may produce inaccurate information</p>
       </form>
 
-      <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
+      <SettingsModal
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+        systemPrompt={systemPrompt}
+        onSystemPromptChange={setSystemPrompt}
+      />
+
+      <ChatHistory
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        onSelectConversation={handleSelectConversation}
+        onDeleteConversation={handleDeleteConversation}
+        onNewChat={handleNewChat}
+      />
 
       {notification && (
         <Notification
