@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { X, Key, Save, ExternalLink, Info, Palette, Terminal } from 'lucide-react'
+import { X, Key, Save, ExternalLink, Info, Palette, Terminal, Volume2 } from 'lucide-react'
 import { setApiKey, getApiKey, removeApiKey } from '@/lib/openrouter'
 import { useTheme } from '@/contexts/ThemeContext'
+import { retroSounds } from '@/lib/sounds'
 
 interface SettingsProps {
   isOpen: boolean
@@ -14,6 +15,7 @@ export default function Settings({ isOpen, onClose, systemPrompt, onSystemPrompt
   const [apiKey, setApiKeyState] = useState('')
   const [saved, setSaved] = useState(false)
   const [localPrompt, setLocalPrompt] = useState('')
+  const [soundsEnabled, setSoundsEnabled] = useState(false)
   const { theme, setTheme } = useTheme()
 
   useEffect(() => {
@@ -23,6 +25,7 @@ export default function Settings({ isOpen, onClose, systemPrompt, onSystemPrompt
         setApiKeyState(existingKey)
       }
       setLocalPrompt(systemPrompt)
+      setSoundsEnabled(retroSounds.isEnabled())
     }
   }, [isOpen, systemPrompt])
 
@@ -206,7 +209,79 @@ export default function Settings({ isOpen, onClose, systemPrompt, onSystemPrompt
                 </div>
                 <span className="text-sm text-white">Retro</span>
               </button>
+
+              <button
+                onClick={() => setTheme('amber')}
+                className={`p-3 rounded-lg border-2 transition-all ${
+                  theme === 'amber'
+                    ? 'border-amber-500 bg-amber-500/20'
+                    : 'border-white/20 bg-white/5 hover:bg-white/10'
+                }`}
+              >
+                <div className="w-full h-12 rounded bg-black mb-2 flex items-center justify-center">
+                  <span className="text-amber-400 text-xs font-mono">█▓▒</span>
+                </div>
+                <span className="text-sm text-white">Amber</span>
+              </button>
+
+              <button
+                onClick={() => setTheme('cyberpunk')}
+                className={`p-3 rounded-lg border-2 transition-all ${
+                  theme === 'cyberpunk'
+                    ? 'border-pink-500 bg-pink-500/20'
+                    : 'border-white/20 bg-white/5 hover:bg-white/10'
+                }`}
+              >
+                <div className="w-full h-12 rounded bg-gradient-to-r from-purple-900 to-pink-900 mb-2 flex items-center justify-center">
+                  <span className="text-pink-400 text-xs font-bold">ネオ</span>
+                </div>
+                <span className="text-sm text-white">Cyber</span>
+              </button>
+
+              <button
+                onClick={() => setTheme('paper')}
+                className={`p-3 rounded-lg border-2 transition-all ${
+                  theme === 'paper'
+                    ? 'border-yellow-700 bg-yellow-700/20'
+                    : 'border-white/20 bg-white/5 hover:bg-white/10'
+                }`}
+              >
+                <div className="w-full h-12 rounded bg-amber-50 mb-2 flex items-center justify-center">
+                  <span className="text-gray-800 text-xs font-serif">Aa</span>
+                </div>
+                <span className="text-sm text-white">Paper</span>
+              </button>
             </div>
+          </div>
+
+          {/* Sound Effects Section */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Volume2 className="w-5 h-5 text-blue-400" />
+                <label className="text-sm font-medium text-white">
+                  Retro Sound Effects
+                </label>
+              </div>
+              <button
+                onClick={() => {
+                  const newState = !soundsEnabled
+                  setSoundsEnabled(newState)
+                  retroSounds.setEnabled(newState)
+                  if (newState) retroSounds.playSendBeep()
+                }}
+                className={`relative w-12 h-6 rounded-full transition-colors ${
+                  soundsEnabled ? 'bg-green-500' : 'bg-gray-600'
+                }`}
+              >
+                <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${
+                  soundsEnabled ? 'translate-x-6' : ''
+                }`} />
+              </button>
+            </div>
+            <p className="text-xs text-gray-400">
+              Keyclick, send beep, and receive blip in retro and amber themes
+            </p>
           </div>
 
           {/* Info Section */}
