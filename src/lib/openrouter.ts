@@ -3,6 +3,12 @@ interface Message {
   content: string
 }
 
+export interface UsageData {
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+}
+
 export async function sendMessage(
   message: string,
   model: string,
@@ -93,7 +99,8 @@ export async function sendMessageStream(
   previousMessages: any[] = [],
   file?: File,
   systemPrompt?: string,
-  onChunk?: (chunk: string) => void
+  onChunk?: (chunk: string) => void,
+  onUsage?: (usage: UsageData) => void
 ): Promise<string> {
   try {
     const apiKey = process.env.NEXT_PUBLIC_OPENROUTER_API_KEY ||
@@ -155,6 +162,7 @@ export async function sendMessageStream(
 
     const decoder = new TextDecoder()
     let fullContent = ''
+    let usageData: UsageData | null = null
 
     while (true) {
       const { done, value } = await reader.read()
@@ -175,11 +183,20 @@ export async function sendMessageStream(
               fullContent += content
               onChunk?.(fullContent)
             }
+            const usage = parsed.usage
+            if (usage) {
+              usageData = {
+                prompt_tokens: usage.prompt_tokens || 0,
+                completion_tokens: usage.completion_tokens || 0,
+                total_tokens: usage.total_tokens || 0
+              }
+            }
           } catch {}
         }
       }
     }
 
+    if (usageData) onUsage?.(usageData)
     return fullContent
   } catch (error) {
     console.error('OpenRouter streaming error:', error)
