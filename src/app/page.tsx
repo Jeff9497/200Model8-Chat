@@ -9,8 +9,10 @@ import Notification from '@/components/Notification'
 import FileUpload from '@/components/FileUpload'
 import SearchToggle from '@/components/SearchToggle'
 import ChatHistory from '@/components/ChatHistory'
-import { sendMessage, sendMessageStream } from '@/lib/openrouter'
+import { sendMessage, sendMessageStream, type UsageData } from '@/lib/openrouter'
 import { searchWithExa, formatSearchResults, shouldPerformSearch } from '@/lib/search'
+import { useTheme } from '@/contexts/ThemeContext'
+import { retroSounds } from '@/lib/sounds'
 
 interface Message {
   id: string
@@ -34,7 +36,18 @@ const SUGGESTIONS = [
   'What are the latest AI trends?',
 ]
 
+const ASCII_WELCOME = `
+ ██████╗  ██████╗  ██████╗
+██╔════╝ ██╔═████╗██╔═████╗
+██████╗  ██║██╔██║██║██╔██║
+██╔═══╝  ████╔╝██║████╔╝██║
+███████╗ ╚██████╔╝╚██████╔╝
+╚══════╝  ╚═════╝  ╚═════╝
+ MODEL 8 — FREE AI TERMINAL
+`
+
 export default function Home() {
+  const { theme } = useTheme()
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -47,6 +60,7 @@ export default function Home() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
   const [systemPrompt, setSystemPrompt] = useState('')
+  const [lastUsage, setLastUsage] = useState<UsageData | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const activeConversationIdRef = useRef<string | null>(null)
@@ -115,6 +129,10 @@ export default function Home() {
   useEffect(() => {
     const saved = localStorage.getItem('200model8-system-prompt')
     if (saved) setSystemPrompt(saved)
+  }, [])
+
+  useEffect(() => {
+    retroSounds.isEnabled()
   }, [])
 
   const adjustTextareaHeight = () => {
@@ -244,7 +262,8 @@ export default function Home() {
             setMessages(prev => prev.map(msg =>
               msg.id === assistantId ? { ...msg, content: streamedContent } : msg
             ))
-          }
+          },
+          (usage) => setLastUsage(usage)
         )
       } catch (streamError) {
         console.warn('Streaming failed, falling back:', streamError)
@@ -284,6 +303,9 @@ export default function Home() {
     }
 
     setMessages(prev => [...prev, userMessage])
+    if (theme === 'retro' || theme === 'amber') {
+      retroSounds.playSendBeep()
+    }
     setInput('')
     setSelectedFile(null)
     setIsLoading(true)
@@ -333,8 +355,12 @@ export default function Home() {
             setMessages(prev => prev.map(msg =>
               msg.id === assistantId ? { ...msg, content: streamedContent } : msg
             ))
-          }
+          },
+          (usage) => setLastUsage(usage)
         )
+        if (theme === 'retro' || theme === 'amber') {
+          retroSounds.playReceiveBlip()
+        }
       } catch (streamError) {
         console.warn('Streaming failed, falling back to standard request:', streamError)
         const response = await sendMessage(
@@ -347,6 +373,9 @@ export default function Home() {
         setMessages(prev => prev.map(msg =>
           msg.id === assistantId ? { ...msg, content: response } : msg
         ))
+        if (theme === 'retro' || theme === 'amber') {
+          retroSounds.playReceiveBlip()
+        }
       }
     } catch (error) {
       console.error('Error sending message:', error)
@@ -372,6 +401,34 @@ export default function Home() {
   const handleSuggestionClick = (suggestion: string) => {
     void submitContent(suggestion, null)
   }
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+        e.preventDefault()
+        handleNewChat()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'S') {
+        e.preventDefault()
+        setShowHistory(prev => !prev)
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault()
+        setShowSettings(prev => !prev)
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'E') {
+        e.preventDefault()
+        handleExportChat()
+      }
+      if (e.key === 'Escape') {
+        if (showSettings) setShowSettings(false)
+        if (showHistory) setShowHistory(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [showSettings, showHistory, messages])
 
   return (
     <div className="flex flex-col h-screen w-full bg-transparent">
@@ -425,22 +482,60 @@ export default function Home() {
       >
         {messages.length === 0 && !isLoading ? (
           <div className="flex flex-col items-center justify-center h-full px-4 py-8 min-h-[400px]">
-            <div className="flex flex-col items-center gap-3 mb-8">
-              <Zap className="w-12 h-12 text-yellow-400 animate-pulse" />
-              <h2 className="text-3xl font-bold text-white">200Model8</h2>
-              <p className="text-gray-400 text-sm">Free AI for Everyone</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl">
-              {SUGGESTIONS.map((suggestion, i) => (
-                <button
-                  key={i}
-                  onClick={() => handleSuggestionClick(suggestion)}
-                  className="bg-white/10 hover:bg-white/20 border border-white/10 px-4 py-3 rounded-xl text-sm text-left text-gray-300 cursor-pointer transition-all hover:scale-[1.02]"
+            {(theme === 'retro' || theme === 'amber') ? (
+              <>
+                <pre
+                  className="text-xs sm:text-sm font-mono mb-6 leading-tight text-center whitespace-pre"
+                  style={{ color: theme === 'amber' ? '#ffaa00' : '#33ff33' }}
                 >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
+                  {ASCII_WELCOME}
+                </pre>
+                <p className="text-sm mb-6 font-mono" style={{ color: theme === 'amber' ? '#996600' : '#1a9a1a' }}>
+                  {'>'} READY. TYPE YOUR QUERY BELOW...
+                </p>
+                <div className="w-full max-w-xl space-y-2">
+                  {SUGGESTIONS.map((suggestion, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleSuggestionClick(suggestion)}
+                      className="w-full text-left px-4 py-2 rounded font-mono text-sm transition-all"
+                      style={{
+                        color: theme === 'amber' ? '#cc8800' : '#22cc22',
+                        backgroundColor: 'transparent',
+                        border: `1px solid ${theme === 'amber' ? 'rgba(255,170,0,0.2)' : 'rgba(0,255,0,0.2)'}`
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = theme === 'amber' ? 'rgba(255,170,0,0.1)' : 'rgba(0,255,0,0.1)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = 'transparent'
+                      }}
+                    >
+                      {'>'} {suggestion}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col items-center gap-3 mb-8">
+                  <Zap className="w-12 h-12 text-yellow-400 animate-pulse" />
+                  <h2 className="text-3xl font-bold text-white">200Model8</h2>
+                  <p className="text-gray-400 text-sm">Free AI for Everyone</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl">
+                  {SUGGESTIONS.map((suggestion, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleSuggestionClick(suggestion)}
+                      className="bg-white/10 hover:bg-white/20 border border-white/10 px-4 py-3 rounded-xl text-sm text-left text-gray-300 cursor-pointer transition-all hover:scale-[1.02]"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -470,6 +565,15 @@ export default function Home() {
         )}
       </div>
 
+      {/* Token counter */}
+      {lastUsage && messages.length > 0 && (
+        <div className="text-center py-1">
+          <span className="text-[10px] text-gray-500">
+            Last response: {lastUsage.completion_tokens} tokens · Total: {lastUsage.total_tokens} tokens
+          </span>
+        </div>
+      )}
+
       {/* Input */}
       <form
         onSubmit={handleSubmit}
@@ -495,6 +599,9 @@ export default function Home() {
             onChange={(e) => {
               setInput(e.target.value)
               adjustTextareaHeight()
+              if (theme === 'retro' || theme === 'amber') {
+                retroSounds.playKeyClick()
+              }
             }}
             placeholder="Message 200Model8..."
             rows={1}
@@ -518,7 +625,12 @@ export default function Home() {
             <Send className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-[11px] text-gray-500 mt-2 text-center">200Model8 may produce inaccurate information</p>
+        <div className="flex items-center justify-center gap-4 mt-2">
+          <p className="text-[11px] text-gray-500">200Model8 may produce inaccurate information</p>
+          <span className="text-[11px] text-gray-500 hidden sm:inline">
+            Ctrl+N new · Ctrl+, settings
+          </span>
+        </div>
       </form>
 
       <SettingsModal
