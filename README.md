@@ -61,9 +61,6 @@ npm run dev-mobile
 - **Microsoft**: Phi-3 Mini (Free)
 - **Google**: Gemma 7B (Free)
 - **Mistral AI**: Mistral 7B (Free)
-- **Hugging Face**: Zephyr 7B (Free)
-- **OpenChat**: OpenChat 7B (Free)
-- **Gryphe**: Mythomist 7B (Free)
 - **Low Cost**: Claude 3 Haiku, GPT-3.5 Turbo
 
 
